@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   ci:
-    uses: ./.github/workflows/_services-ci.yml
+    uses: ./.github/workflows/_services-ci.yaml
     with:
       service: tweet-service
       path: services/tweet-service
