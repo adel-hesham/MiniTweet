@@ -184,6 +184,7 @@ jobs:
         run: |
           docker run -d \
             --name minitweet-test \
+            --network host \
             -e DATABASE_URL="postgresql://${{ inputs.service }}:test-password@127.0.0.1:5432/${{ inputs.service }}" \
             -e JWT_SECRET="my-secret" \
             -p ${{ inputs.health_port }}:${{ inputs.health_port }} \
