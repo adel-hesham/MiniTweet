@@ -160,6 +160,8 @@ jobs:
         run: |
           docker run -d \
             --name minitweet-test \
+            -e DATABASE_URL="sqlite://" \
+            -e JWT_SECRET="my-secret" \
             -p ${{ inputs.health_port }}:${{ inputs.health_port }} \
             "$IMAGE"
 
