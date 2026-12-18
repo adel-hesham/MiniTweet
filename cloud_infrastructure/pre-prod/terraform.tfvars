@@ -1,0 +1,11 @@
+region            = "us-east-1"
+cluster_name      = "minitweet"
+environment       = "pre-prod"
+vpc_name          = "minitweet-preprod-vpc"
+db_username       = "minitweet"
+db_password       = "12345678"
+rabbitmq_password = "12345678"
+rabbitmq_username = "minitweet"
+jwt_secret        = "eNqAzCRTEhH5hcEtNXnaFrBUdUlAX2xGZ0OHl7gMJ9R4Js"
+db_name           = "minitweet"
+
