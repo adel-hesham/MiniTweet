@@ -126,7 +126,7 @@ jobs:
         with:
           aws-region: us-east-1
           role-to-assume: ${{ secrets.AWS_ROLE_GITHUB }}
-          role-session-name: github action session
+          role-session-name: github-action-session
 
       - name: Login to Amazon ECR
         id: ecr
