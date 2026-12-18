@@ -1,11 +1,16 @@
-FROM node:20-alpine
-ENV NODE_ENV=production
+FROM node:20-alpine AS dependencies
 WORKDIR /app
 
-COPY package.json package-lock.json* ./
-RUN npm install --omit=dev
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 
-COPY src ./src
+FROM node:20-alpine AS production
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
+COPY --chown=node:node src ./src
+COPY --chown=node:node package.json ./package.json
 
 USER node
 EXPOSE 8000
