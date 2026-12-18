@@ -125,8 +125,9 @@ jobs:
         uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
           aws-region: us-east-1
-          role-to-assume: ${{ secrets.AWS_ROLE_GITHUB }}
+          role-to-assume: arn:aws:iam::211720474831:role/github_role
           role-session-name: github-action-session
+          output-credentials: true
 
       - name: Login to Amazon ECR
         id: ecr
