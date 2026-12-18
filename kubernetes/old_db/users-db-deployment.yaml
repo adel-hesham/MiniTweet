@@ -1,0 +1,39 @@
+# apiVersion: apps/v1
+# kind: Deployment
+# metadata:
+#   name: users-db
+#   labels:
+#     app: users-db
+# spec:
+#   replicas: 1
+#   selector:
+#     matchLabels:
+#       app: users-db
+#   template:
+#     metadata:
+#       labels:
+#         app: users-db
+#     spec:
+#       containers:
+#       - name: users-db
+#         image: postgres:16-alpine
+#         ports:
+#         - containerPort: 5432
+#         env:
+#         - name: POSTGRES_USER
+#           value: "users"
+#         - name: POSTGRES_PASSWORD
+#           value: "e5e5aa439295c38e63b5f547c0e3c7ee"
+#         - name: POSTGRES_DB
+#           value: "users"
+# ---
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: users-db-service
+# spec:
+#   selector:
+#     app: users-db
+#   ports:
+#   - port: 5432
+#     targetPort: 5432

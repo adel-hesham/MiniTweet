@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user-deployment
+  namespace: pre-prod
+  labels:
+    app: user
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: user
+  template:
+    metadata:
+      labels:
+        app: user
+    spec:
+      serviceAccountName: secrets-sa
+      volumes:
+        - name: application-secrets
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: "app-aws-secrets"
+      containers:
+        - name: user
+          image: adelelnimr/minitweet-user-service:latest
+          ports:
+            - containerPort: 8000
+          volumeMounts:
+            - name: application-secrets
+              mountPath: /mnt/secrets
+              readOnly: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: user-service
+spec:
+  selector:
+    app: user
+  ports:
+    - port: 8000
+      targetPort: 8000

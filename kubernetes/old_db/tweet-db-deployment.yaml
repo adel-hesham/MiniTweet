@@ -1,0 +1,39 @@
+# apiVersion: apps/v1
+# kind: Deployment
+# metadata:
+#   name: tweet-db
+#   labels:
+#     app: tweet-db
+# spec:
+#   replicas: 1
+#   selector:
+#     matchLabels:
+#       app: tweet-db
+#   template:
+#     metadata:
+#       labels:
+#         app: tweet-db
+#     spec:
+#       containers:
+#       - name: tweet-db
+#         image: postgres:16-alpine
+#         ports:
+#         - containerPort: 5432
+#         env:
+#         - name: POSTGRES_USER
+#           value: "tweets"
+#         - name: POSTGRES_PASSWORD
+#           value: "e5e5aa439295c38e63b5f547c0e3c7ee"
+#         - name: POSTGRES_DB
+#           value: "tweets"
+# ---
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: tweet-db-service
+# spec:
+#   selector:
+#     app: tweet-db
+#   ports:
+#   - port: 5432
+#     targetPort: 5432

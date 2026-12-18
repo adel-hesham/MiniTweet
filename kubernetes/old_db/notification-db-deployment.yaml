@@ -1,0 +1,39 @@
+# apiVersion: apps/v1
+# kind: Deployment
+# metadata:
+#   name: notification-db
+#   labels:
+#     app: notification-db
+# spec:
+#   replicas: 1
+#   selector:
+#     matchLabels:
+#       app: notification-db
+#   template:
+#     metadata:
+#       labels:
+#         app: notification-db
+#     spec:
+#       containers:
+#       - name: notification-db
+#         image: postgres:16-alpine
+#         ports:
+#         - containerPort: 5432
+#         env:
+#         - name: POSTGRES_USER
+#           value: "notifications"
+#         - name: POSTGRES_PASSWORD
+#           value: "e5e5aa439295c38e63b5f547c0e3c7ee"
+#         - name: POSTGRES_DB
+#           value: "notifications"
+# ---
+# apiVersion: v1
+# kind: Service
+# metadata:
+#   name: notification-db-service
+# spec:
+#   selector:
+#     app: notification-db
+#   ports:
+#   - port: 5432
+#     targetPort: 5432

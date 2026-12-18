@@ -1,0 +1,43 @@
+apiVersion: networking.istio.io/v1alpha3
+kind: Gateway
+metadata:
+  name: istio-private-gateway
+  namespace: istio-system
+spec:
+  selector:
+    istio: internal-ingressgateway 
+  servers:
+    - port:
+        number: 80
+        name: http
+        protocol: HTTP
+      hosts:
+        - "*.amazonaws.com"
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: istio-private-virtualservice
+  namespace: istio-system
+spec:
+  hosts:
+    - "*.amazonaws.com"
+  gateways:
+    - istio-private-gateway
+  http:
+    - match:
+      - uri:
+          prefix: /kiali
+      route:
+        - destination:
+            host: kiali.istio-system.svc.cluster.local
+            port:
+              number: 20001
+    - match:
+      - uri:
+          prefix: /rabbitmq
+      route:
+        - destination:
+            host: rabbitmq.default.svc.cluster.local
+            port:
+              number: 15672

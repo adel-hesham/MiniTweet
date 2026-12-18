@@ -1,0 +1,45 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: minitweet-ingress
+  namespace: istio-system
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internal
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/healthcheck-port: "15021"
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz/ready
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}]'
+spec:
+  ingressClassName: alb
+  rules:
+    - host: "*.amazonaws.com" # Domain name of the external website
+      http:
+        paths:
+          # - path: /a7a
+          #   pathType: Prefix
+          #   backend:
+          #     service:
+          #       name: kiali-service
+          #       port:
+          #         number: 20001
+          # - path: /grafana
+          #   pathType: Prefix
+          #   backend:
+          #     service:
+          #       name: grafana
+          #       port:
+          #         number: 3000
+          - path: /prometheus
+            pathType: Prefix
+            backend:
+              service:
+                name: prometheus
+                port:
+                  number: 9090
+          # - path: /rabbitmq
+          #   pathType: Prefix
+          #   backend:
+          #     service:
+          #       name: rabbitmq-service
+          #       port:
+          #         number: 15672

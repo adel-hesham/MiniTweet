@@ -1,0 +1,63 @@
+# serviceEntry
+---
+apiVersion: networking.istio.io/v1
+kind: ServiceEntry
+metadata:
+  name: rds
+  namespace: pre-prod
+spec:
+  hosts:
+    - minitweet-pre-prod-db.c0l8ymci26yl.us-east-1.rds.amazonaws.com
+  location: MESH_EXTERNAL
+  resolution: DNS
+  ports:
+    - number: 5432
+      name: tcp-postgres
+      protocol: TCP
+---
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: minitweet-preprod-egress-gateway
+  namespace: pre-prod
+spec:
+  selector:
+    istio: egressgateway
+  servers:
+    - port:
+        number: 5432
+        name: tcp-postgres
+        protocol: TCP
+      hosts:
+        - minitweet-pre-prod-db.c0l8ymci26yl.us-east-1.rds.amazonaws.com
+---
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: minitweet-preprod-egress
+  namespace: pre-prod
+spec:
+  hosts:
+    - minitweet-pre-prod-db.c0l8ymci26yl.us-east-1.rds.amazonaws.com
+  gateways:
+    - mesh
+    - minitweet-preprod-egress-gateway
+  tcp:
+    - match:
+        - gateways:
+            - mesh
+          port: 5432
+      route:
+        - destination:
+            host: istio-egressgateway.istio-system.svc.cluster.local
+            port:
+              number: 5432
+    - match:
+        - gateways:
+            - minitweet-preprod-egress-gateway
+          port: 5432
+      route:
+        - destination:
+            host: minitweet-pre-prod-db.c0l8ymci26yl.us-east-1.rds.amazonaws.com
+            port:
+              number: 5432
