@@ -1,6 +1,7 @@
 name: like-ci
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "services/like-service/**"
