@@ -121,12 +121,12 @@ jobs:
         uses: actions/checkout@v4
 
       # AWS authentication
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v6.3.0
-
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_GITHUB }}
           aws-region: us-east-1
+          role-to-assume: ${{ secrets.AWS_ROLE_GITHUB }}
+          role-session-name: github action session
 
       - name: Login to Amazon ECR
         id: ecr
