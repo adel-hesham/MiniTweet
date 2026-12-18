@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   ci:
-    uses: ./.github/workflows/_service-ci.yml
+    uses: ./.github/workflows/_services-ci.yml
     with:
       service: notification-service
       path: services/notification-service
