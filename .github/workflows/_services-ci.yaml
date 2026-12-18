@@ -51,7 +51,7 @@ jobs:
         include:
           - os: ubuntu-latest
             arch: x64
-            node: 20
+            node: 24
 
           - os: ubuntu-latest
             arch: x64
@@ -59,7 +59,7 @@ jobs:
 
           - os: ubuntu-24.04-arm
             arch: arm64
-            node: 20
+            node: 24
 
           - os: ubuntu-24.04-arm
             arch: arm64
@@ -216,7 +216,7 @@ jobs:
           exit-code: "1"
           ignore-unfixed: true
           vuln-type: os,library
-          severity: CRITICAL, HIGH
+          severity: CRITICAL,HIGH
 
       # Push
       - name: Push Docker image to ECR
