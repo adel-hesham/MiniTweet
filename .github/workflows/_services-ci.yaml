@@ -1,65 +1,97 @@
-name: reusable-service-ci
+
+name: _services-ci
 
 on:
   workflow_call:
     inputs:
       service:
-        description: Service name, used for the ECR image
+        description: Service name, used for the ECR image tag
         type: string
         required: true
+
       path:
         description: Service directory
         type: string
         required: true
+
       language:
         description: "node or python"
         type: string
         required: true
+
+      health_port:
+        description: Application port for health check
+        type: number
+        required: false
+        default: 3000
+
+      health_path:
+        description: Application health endpoint
+        type: string
+        required: false
+        default: /health
 
 permissions:
   contents: read
 
 jobs:
   test:
+    name: Test ${{ inputs.service }}
+
+    environment: dev
+
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm]
-        node: [20, 22]
         include:
-        - os: ubuntu-latest
-          arch: x64
-        - os: ubuntu-24.04-arm
-          arch: arm64
-    
-    runs-on: ${{matrix.os}}
-    steps:
-      - name: check out repo
-        uses: actions/checkout@v7
-  
-      - name: instal dependencies for Node
-        if : inputs.language == 'node'
-        uses: actions/setup-node@v7.2.0
-        with: 
-          node-version: ${{matrix.node}}
-          archtecture: ${{matrix.arch}}
+          - os: ubuntu-latest
+            arch: x64
+            node: 20
 
-      - name: test node service on "process.arch"
-        if: inputs.language == 'node'
-        working-directory: ${{inputs.path}}
+          - os: ubuntu-latest
+            arch: x64
+            node: 22
+
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            node: 20
+
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            node: 22
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Node.js setup
+      - name: Setup Node.js
+        if: ${{ inputs.language == 'node' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          architecture: ${{ matrix.arch }}
+
+      - name: Install and test Node.js service
+        if: ${{ inputs.language == 'node' }}
+        working-directory: ${{ inputs.path }}
         run: |
           npm ci
           npm test
-      
-      - name: set up python
-        if: inputs.language == 'python'
-        uses: actions/setup-python@v7.1.0
-        with: 
+
+      # Python setup
+      - name: Setup Python
+        if: ${{ inputs.language == 'python' }}
+        uses: actions/setup-python@v5
+        with:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: ${{ inputs.path }}/requirements*.txt
+
       - name: Install and test Python service
-        if: inputs.language == 'python'
+        if: ${{ inputs.language == 'python' }}
         working-directory: ${{ inputs.path }}
         env:
           DATABASE_URL: sqlite://
@@ -68,61 +100,59 @@ jobs:
         run: |
           python -m pip install -r requirements.txt -r requirements-dev.txt
           pytest -q
+
   build_and_push_image:
+    name: Build and Push ${{ inputs.service }}
+
     needs: test
-    if: (github.event_name == 'push') && (github.ref == 'refs/heads/dev')
+
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/dev' }}
+
     runs-on: ubuntu-latest
+
     environment: dev
+
     permissions:
       contents: read
       id-token: write
 
     steps:
-      - name: Check out repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
+      # AWS authentication
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: arn:aws:iam::${{secrets.AWS_ACCOUNT_ID}}:role/${{secrets.AWS_ROLE_GITHUB}}
-          aws-region: "us-east-1"
+          role-to-assume: arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/${{ secrets.AWS_ROLE_GITHUB }}
+          aws-region: us-east-1
 
-      - name: Log in to Amazon ECR
+      - name: Login to Amazon ECR
         id: ecr
         uses: aws-actions/amazon-ecr-login@v2
-      
+
+      # Build
       - name: Build Docker image
         env:
-          SERVICE_PATH: ${{ inputs.path }}
           IMAGE: ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }}
-        run: docker build -t "$IMAGE" "$SERVICE_PATH"
-        
-      - name: Scan Docker Image
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }}
-          format: table
-          exit-code: '1'
-          ignore-unfixed: true
-          vuln-type: 'os,library'
-          severity: 'CRITICAL,HIGH'
+        run: |
+          docker build -t "$IMAGE" "${{ inputs.path }}"
 
-      - name: Push Docker image
+      # Run container
+      - name: Run container
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }}
-        run: docker push "$IMAGE"
-      
-      - name: Run Container
         run: |
           docker run -d \
             --name minitweet-test \
-            -p 3000:3000 \
-           ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }}
+            -p ${{ inputs.health_port }}:${{ inputs.health_port }} \
+            "$IMAGE"
 
-      - name: Health Check
+      # Health check
+      - name: Health check
         run: |
           for i in {1..30}; do
-            if curl -f http://localhost:3000/health; then
+            if curl -fsS http://localhost:${{ inputs.health_port }}${{ inputs.health_path }}; then
               echo "Container is healthy!"
               exit 0
             fi
@@ -131,9 +161,30 @@ jobs:
             sleep 2
           done
 
-          echo "Container health check failed!"
+          echo "Health check failed!"
           docker logs minitweet-test
           exit 1
-      - name: Cleanup
+
+      # Security scan
+      - name: Scan Docker image with Trivy
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }}
+          format: table
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: os,library
+          severity: CRITICAL,HIGH
+
+      # Push
+      - name: Push Docker image to ECR
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }}
+        run: |
+          docker push "$IMAGE"
+
+      # Cleanup
+      - name: Cleanup container
         if: always()
-        run: docker rm -f ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }} || true
+        run: |
+          docker rm -f minitweet-test || true
