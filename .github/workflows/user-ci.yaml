@@ -1,0 +1,24 @@
+name: user-ci
+
+on:
+  pull_request:
+    paths:
+      - "services/user-service/**"
+      - ".github/workflows/**"
+  push:
+    branches: [dev]
+    paths:
+      - "services/user-service/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/_service-ci.yml
+    with:
+      service: user-service
+      path: services/user-service
+      language: python

@@ -1,0 +1,24 @@
+name: tweet-ci
+
+on:
+  pull_request:
+    paths:
+      - "services/tweet-service/**"
+      - ".github/workflows/**"
+  push:
+    branches: [dev]
+    paths:
+      - "services/tweet-service/**"
+      - ".github/workflows/**"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  ci:
+    uses: ./.github/workflows/_service-ci.yml
+    with:
+      service: tweet-service
+      path: services/tweet-service
+      language: node
