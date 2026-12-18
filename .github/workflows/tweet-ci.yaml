@@ -22,3 +22,4 @@ jobs:
       service: tweet-service
       path: services/tweet-service
       language: node
+      database_required: true

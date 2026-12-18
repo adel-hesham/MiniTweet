@@ -22,3 +22,4 @@ jobs:
       service: user-service
       path: services/user-service
       language: python
+      database_required: true

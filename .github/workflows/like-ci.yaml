@@ -23,3 +23,4 @@ jobs:
             service: like-service
             path: services/like-service
             language: node
+            database_required: true

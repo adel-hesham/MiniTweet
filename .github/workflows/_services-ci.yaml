@@ -1,9 +1,13 @@
-
 name: _services-ci
 
 on:
   workflow_call:
     inputs:
+      database_required:
+        description: Start PostgreSQL for database-backed services
+        type: boolean
+        required: false
+        default: false
       service:
         description: Service name, used for the ECR image tag
         type: string
@@ -23,7 +27,7 @@ on:
         description: Application port for health check
         type: number
         required: false
-        default: 3000
+        default: 8000
 
       health_path:
         description: Application health endpoint
@@ -125,15 +129,15 @@ jobs:
         with:
           script: |
             const token = await core.getIDToken('sts.amazonaws.com');
-        
+
             const claims = JSON.parse(
               Buffer.from(token.split('.')[1], 'base64url').toString()
             );
-        
+
             console.log("Issuer:", claims.iss);
             console.log("Audience:", claims.aud);
             console.log("Subject:", claims.sub);
-# AWS authentication
+      # AWS authentication
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
@@ -154,13 +158,33 @@ jobs:
           docker build -t "$IMAGE" "${{ inputs.path }}"
 
       # Run container
+      - name: Start PostgreSQL
+        if: ${{ inputs.database_required }}
+        run: |
+          docker run -d \
+            --name minitweet-postgres \
+            --network host \
+            -e POSTGRES_USER=${{ inputs.service }} \
+            -e POSTGRES_PASSWORD=test-password \
+            -e POSTGRES_DB=${{ inputs.service }} \
+            postgres:15-alpine
+
+          for i in {1..30}; do
+            if docker exec minitweet-postgres pg_isready -U ${{ inputs.service }} -d ${{ inputs.service }}; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs minitweet-postgres
+          exit 1
+
       - name: Run container
         env:
           IMAGE: ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }}
         run: |
           docker run -d \
             --name minitweet-test \
-            -e DATABASE_URL="sqlite://" \
+            -e DATABASE_URL="postgresql://${{ inputs.service }}:test-password@127.0.0.1:5432/${{ inputs.service }}" \
             -e JWT_SECRET="my-secret" \
             -p ${{ inputs.health_port }}:${{ inputs.health_port }} \
             "$IMAGE"
@@ -188,7 +212,7 @@ jobs:
         with:
           image-ref: ${{ steps.ecr.outputs.registry }}/minitweet:${{ inputs.service }}-${{ github.sha }}
           format: table
-          exit-code: '1'
+          exit-code: "1"
           ignore-unfixed: true
           vuln-type: os,library
           severity: CRITICAL,HIGH
@@ -204,6 +228,7 @@ jobs:
       - name: Cleanup container
         if: always()
         run: |
-          docker rm -f minitweet-test || true
+          docker rm -f minitweet-test || true 
+          docker rm -f minitweet-postgres || true
 
 # comment 3

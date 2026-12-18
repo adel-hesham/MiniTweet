@@ -22,3 +22,4 @@ jobs:
       service: notification-service
       path: services/notification-service
       language: node
+      database_required: true
