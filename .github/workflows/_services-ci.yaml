@@ -120,8 +120,20 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      # AWS authentication
+      - name: Debug OIDC Claims
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const token = await core.getIDToken('sts.amazonaws.com');
+        
+            const claims = JSON.parse(
+              Buffer.from(token.split('.')[1], 'base64url').toString()
+            );
+        
+            console.log("Issuer:", claims.iss);
+            console.log("Audience:", claims.aud);
+            console.log("Subject:", claims.sub);
+# AWS authentication
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v6.3.3
         with:
