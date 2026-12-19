@@ -72,7 +72,7 @@ Base = declarative_base()
 
 
 class User(Base):
-    __tablename__ = "users"
+    __tablename__ = "minitweet_users"
     id = Column(Integer, primary_key=True)
     username = Column(String(20), unique=True, nullable=False)
     password_hash = Column(String(100), nullable=False)
