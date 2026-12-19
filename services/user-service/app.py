@@ -18,11 +18,13 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from secret_config import read_database_url, read_rabbitmq_url, read_secret
+
 # ---------------------------------------------------------------- settings
 SERVICE_NAME = os.getenv("SERVICE_NAME", "user-service")
-DATABASE_URL = os.environ["DATABASE_URL"]
-RABBITMQ_URL = os.getenv("RABBITMQ_URL", "")
-JWT_SECRET = os.environ["JWT_SECRET"]
+DATABASE_URL = read_database_url()
+RABBITMQ_URL = read_rabbitmq_url()
+JWT_SECRET = read_secret("JWT_SECRET", required=True)
 JWT_EXPIRE_MINUTES = int(os.getenv("JWT_EXPIRE_MINUTES", "60"))
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")
 EXCHANGE = "minitweet"
