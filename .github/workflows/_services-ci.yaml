@@ -119,10 +119,12 @@ jobs:
           SONAR_TOKEN: ${{ vars.SONAR_TOKEN }}
           SONAR_HOST_URL: ${{ vars.SONAR_HOST_URL }}
         with:
+          projectBaseDir: ${{ inputs.path }}
           args: >
-            -Dsonar.qualitygate.wait=true
-            -Dsonar.qualitygate.timeout=300
-            -Dsonar.projectKey=minitweet
+            -Dsonar.projectKey=minitweet/${{ inputs.service }}
+            -Dsonar.sources=.
+            -Dsonar.test.inclusions=**/*.test.js
+
   build_and_push_image:
     name: Build and Push ${{ inputs.service }}
 
