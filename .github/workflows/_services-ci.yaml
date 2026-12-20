@@ -121,7 +121,7 @@ jobs:
         with:
           projectBaseDir: ${{ inputs.path }}
           args: >
-            -Dsonar.projectKey=minitweet/${{ inputs.service }}
+            -Dsonar.projectKey=minitweet-${{ inputs.service }}
             -Dsonar.sources=.
             -Dsonar.test.inclusions=**/*.test.js
 
